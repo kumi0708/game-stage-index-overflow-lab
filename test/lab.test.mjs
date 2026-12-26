@@ -27,3 +27,6 @@ test('100番までなら電流が釣り合い、101番目を読むと崩れる',
   const a = create(), b = create(); for (let i = 0; i < 4000; i++) { relax(a); relax(b, 101); } const [i, o] = currents(a), [p, q] = currents(b);
   assert.ok(Math.abs(i - o) < .01); assert.ok(Math.max(...a.slice(0, POINTS)) < 100); assert.ok(q - p > 200); assert.ok(Math.max(...b.slice(0, POINTS)) > 100);
 });
+test('岩とサンゴに同時に触れていても、突進でサンゴを壊せる', () => {
+  const s = start(STAGES[0]); let n = 0; for (let i = 0; i < 400; i++) n += step(s, { r: true, dash: i % 27 === 0 }).filter(e => e.type === 'break').length; assert.ok(n > 0); assert.ok(s.x > 170, `x=${s.x}`);
+});

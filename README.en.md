@@ -41,7 +41,7 @@ After stage 3, try Open Water. Fly to any number, then break or place cells anyw
 |---|---|---|
 | Swim | Arrows / WASD | Left stick |
 | Dash and break | Space | Dash |
-| Place a cell you picked up | Z | Place |
+| Place cells you picked up (hold to repeat) | Z | Place |
 | Restart / title | R / Esc | Buttons at top left |
 
 ![Phone screens](docs/images/mobile.png)

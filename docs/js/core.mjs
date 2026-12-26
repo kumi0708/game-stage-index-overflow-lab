@@ -12,7 +12,7 @@ export const FENCE = SEA * ROOM;
 export const CROWN = [[5, 2], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [5, 1], [7, 1], [8, 1], [10, 1]];
 export const SHELLS = [46, 118, 190].map(x => ({ x: ROOM * 2 + x, y: DEPTH - CELL - 14 }));
 const LEFTOVER = [BLANK, 5, BLANK], PROPER = [4, 3, 2]; // 番号が書かれる前と後
-const CRAB_V = 2, WRITE = 55;
+const CRAB_V = 1.7, WRITE = 55;
 export const crownDone = () => CROWN.every(([x, y]) => get(SELF_NO, x, y) === 2);
 
 export const STAGES = [
@@ -27,7 +27,7 @@ const rng = n => () => { n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15,
 export function start(stage, keep) {
   if (!keep) reset();
   return {
-    stage, x: stage.x, y: stage.y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, t: 0, dash: 0, cool: 0, stun: 0, stock: [0, 0, 0, 0], hold: 2, broken: 0, placed: 0, combo: 0, comboT: 0, fly: null, arrived: 0, done: 0, check: false, held: {}, rand: rng(9),
+    stage, x: stage.x, y: stage.y, vx: 0, vy: 0, dx: 1, dy: 0, face: 1, t: 0, dash: 0, cool: 0, stun: 0, stock: [0, 0, 0, 0], hold: 2, broken: 0, placed: 0, combo: 0, comboT: 0, fly: null, arrived: 0, done: 0, rep: 0, check: false, held: {}, rand: rng(9),
     plates: stage.race ? [...LEFTOVER] : null, crab: stage.race ? { x: 14, t: 0, done: 0 } : null,
     bugs: Array.from({ length: stage.bugs ?? 0 }, (_, i) => ({ X: 35 * 16 + (i ? 14 : 2), Y: i ? 0 : 3, t: 0, dead: 0 })),
     jelly: Array.from({ length: stage.jelly ?? 0 }, (_, i) => ({ x: ROOM * (37.75 + i * 1.5), p: i * 2.1 })),
@@ -74,10 +74,13 @@ export function step(s, i = {}) {
   if (s.dash) s.dash--; else { s.vx = (s.vx + dx * .24) * .9; s.vy = (s.vy + dy * .24 + (m > .2 ? 0 : .012)) * .9; }
   // 1コマを細かく分けて進む。突進中は、ぶつかったマスを壊す
   for (let k = 0; k < 3; k++) {
-    s.x += s.vx / 3; s.y += s.vy / 3; if (s.dash) for (const [X, Y] of hits(s, s.x + s.dx * 2, s.y + s.dy * 2)) { if (hard(X, Y)) { ev.push({ type: 'clang' }); s.dash = 0; s.vx *= -.4; s.vy *= -.4; break; } smash(s, X, Y, ev); s.vx *= .93; s.vy *= .93; } slide(s);
+    s.x += s.vx / 3; s.y += s.vy / 3; if (s.dash) { // 岩にも触れているときは、壊せるマスを先に壊す
+      const all = hits(s, s.x + s.dx * 2, s.y + s.dy * 2), soft = all.filter(([X, Y]) => !hard(X, Y)); for (const [X, Y] of soft) { smash(s, X, Y, ev); s.vx *= .93; s.vy *= .93; }
+      if (all.length && !soft.length) { ev.push({ type: 'clang' }); s.dash = 0; s.vx *= -.4; s.vy *= -.4; }
+    } slide(s);
     s.y = Math.max(R, Math.min(DEPTH - R, s.y)); s.x = Math.max(R, Math.min(WIDTH - R, s.x)); if (fenced(s)) { if (s.x < FENCE && s.x > FENCE - R - 2 || s.x < FENCE && s.x + s.vx > FENCE) s.x = FENCE - R - 2; else if (s.x >= FENCE && s.x < FENCE + R + 2) s.x = FENCE + R + 2; }
   }
-  if (i.act && !s.held.act) place(s, ev);
+  s.rep = i.act ? s.rep + 1 : 0; if (s.rep % 11 === 1) place(s, ev); // 押し続けると、続けて置く
 
   const c = s.crab; if (c && c.done < 3) { // カニは近い貝から順に番号を書く
     const goal = SHELLS[c.done].x - 16; if (c.x < goal) c.x += CRAB_V; else if (++c.t > WRITE) { s.plates[c.done] = PROPER[c.done]; ev.push({ type: 'write', k: c.done, n: PROPER[c.done] }); c.done++; c.t = 0; }
@@ -85,9 +88,9 @@ export function step(s, i = {}) {
   if (s.plates) SHELLS.forEach((q, k) => { if (!s.fly && Math.hypot(s.x - q.x, s.y - q.y) < 17) { ev.push({ type: 'enter', k }); ev.push(warp(s, s.plates[k])); } });
   if (!cleared(s)) for (const b of s.bugs) { // バグ。36番をはい回り、王冠を1マスずつ食べる
     if (b.dead) { b.dead--; continue; } const bx = (b.X + .5) * CELL, by = (b.Y + .5) * CELL;
-    if (Math.hypot(s.x - bx, s.y - by) < 13) { if (s.dash) { b.dead = 900; ev.push({ type: 'squash', X: b.X, Y: b.Y }); continue; } if (!s.stun) { s.stun = 28; s.vx = (s.x < bx ? -1 : 1) * 3; s.vy = -2; if (s.stock[2]) s.stock[2]--; ev.push({ type: 'ouch' }); } }
-    if (++b.t % 22 === 0) { const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], prey = CROWN.filter(([x, y]) => get(SELF_NO, x, y) === 2).map(([x, y]) => [35 * 16 + x, y]), near = prey.sort((a, q) => Math.hypot(a[0] - b.X, a[1] - b.Y) - Math.hypot(q[0] - b.X, q[1] - b.Y))[0]; let [ax, ay] = D[s.rand() * 4 | 0]; if (near && s.rand() < .6) { const ex = near[0] - b.X, ey = near[1] - b.Y; [ax, ay] = Math.abs(ex) > Math.abs(ey) ? [Math.sign(ex), 0] : [0, Math.sign(ey)]; } b.X = Math.max(35 * 16, Math.min(35 * 16 + 15, b.X + ax)); b.Y = Math.max(0, Math.min(14, b.Y + ay));
-      if (CROWN.some(([x, y]) => 35 * 16 + x === b.X && y === b.Y) && get(SELF_NO, b.X & 15, b.Y)) { set(SELF_NO, b.X & 15, b.Y, 0); ev.push({ type: 'eat', X: b.X, Y: b.Y }); } }
+    if (Math.hypot(s.x - bx, s.y - by) < 13) { if (s.dash) { b.dead = 1500; ev.push({ type: 'squash', X: b.X, Y: b.Y }); continue; } if (!s.stun) { s.stun = 28; s.vx = (s.x < bx ? -1 : 1) * 3; s.vy = -2; if (s.stock[2]) s.stock[2]--; ev.push({ type: 'ouch' }); } }
+    if (b.full) b.full--; else if (++b.t % 30 === 0) { const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], prey = CROWN.filter(([x, y]) => get(SELF_NO, x, y) === 2).map(([x, y]) => [35 * 16 + x, y]), near = prey.sort((a, q) => Math.hypot(a[0] - b.X, a[1] - b.Y) - Math.hypot(q[0] - b.X, q[1] - b.Y))[0]; let [ax, ay] = D[s.rand() * 4 | 0]; if (near && s.rand() < .6) { const ex = near[0] - b.X, ey = near[1] - b.Y; [ax, ay] = Math.abs(ex) > Math.abs(ey) ? [Math.sign(ex), 0] : [0, Math.sign(ey)]; } b.X = Math.max(35 * 16, Math.min(35 * 16 + 15, b.X + ax)); b.Y = Math.max(0, Math.min(14, b.Y + ay));
+      if (CROWN.some(([x, y]) => 35 * 16 + x === b.X && y === b.Y) && get(SELF_NO, b.X & 15, b.Y)) { set(SELF_NO, b.X & 15, b.Y, 0); b.full = 150; ev.push({ type: 'eat', X: b.X, Y: b.Y }); } }
   }
   for (const j of s.jelly) { const y = jellyY(j, s.t); if (!s.stun && Math.hypot(s.x - j.x, s.y - y) < 13) { s.stun = 40; s.dash = 0; s.vx = (s.x < j.x ? -1 : 1) * 3; s.vy = (s.y < y ? -1 : 1) * 1.5; ev.push({ type: 'ouch' }); } }
   if (!s.done && cleared(s)) s.done = s.t; s.held = { ...i }; return ev;
