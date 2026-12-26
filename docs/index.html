@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ハミダシ — 海は8番まで。36番に、ぼくがいた</title>
+<meta name="description" content="存在しない36番の海は、主人公自身のドット絵でできていた。範囲外参照で世界と自分を書きかえるドット絵アクションとラボ。">
+<meta property="og:title" content="ハミダシ"><meta property="og:description" content="海は8番まで。36番に、ぼくがいた。"><meta property="og:image" content="https://kumi0708.github.io/game-stage-index-overflow-lab/images/hero.png"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#240b36">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><path fill='%23ff4f86' d='M0 0h8v8H0z'/><path fill='%23ffc02e' d='M1 1h6v6H1z'/><path fill='%23fff0dc' d='M2 3h4v2H2z'/><path fill='%233a1a58' d='M3 3h1v2H3zM5 3h1v2H5z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<header><a class="brand" href="#/">ハミダシ</a><nav><a id="nplay" href="#/">遊ぶ</a><a id="nlab" href="#/lab">ラボ</a></nav><span class="gap"></span><button id="sound"></button><button id="lang"></button><a class="gh" href="https://github.com/kumi0708/game-stage-index-overflow-lab">GitHub</a></header>
+<main id="game"><canvas id="screen" aria-label="game"></canvas>
+<div id="title"><h1 id="logo"></h1><p id="tag"></p><p id="lead"></p><button id="go" class="go"></button><div id="stages" class="row"></div><p id="keys"></p></div>
+<div id="panel" hidden><p id="goal"></p><p id="hint" hidden></p><div class="row"><button id="check" hidden></button><button id="undo" hidden></button><button id="retry" data-act="retry"></button><button id="home" data-act="title"></button></div></div>
+<div id="stick" hidden><i></i></div><div id="pad" hidden><button data-k="act"></button><button data-k="dash"></button></div><div id="result" role="dialog" hidden></div></main>
+<main id="lab" hidden></main>
+<script type="module" src="js/app.mjs"></script>
+</body>
+</html>
